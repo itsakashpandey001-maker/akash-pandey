@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">FocusWall</string>
+    <string name="discreet_app_name">Study Notes</string>
+    <string name="accessibility_service_label">FocusWall Guard</string>
+    <string name="accessibility_service_description">Monitors active apps, short-video feeds, blocked websites, and sensitive keywords to enforce parental timetables, scroll lock, and calm motivational breaks.</string>
+    <string name="notification_listener_label">FocusWall Call &amp; Message Monitor</string>
+    <string name="device_admin_label">FocusWall Uninstall Guard</string>
+    <string name="device_admin_description">Prevents unauthorized removal of FocusWall or its updates without parental PIN approval.</string>
+</resources>

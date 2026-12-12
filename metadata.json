@@ -1,0 +1,6 @@
+{
+  "name": "FocusWall",
+  "description": "Parental control, focus & content blocker with daily activity monitoring, motivational lock wallpapers, and cloud backup & remote monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,301 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestampsCreate(data) {
+      return data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTimestampsUpdate(data) {
+      return data.createdAt == existing().createdAt &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 50 &&
+             data.parentName is string && data.parentName.size() >= 1 && data.parentName.size() <= 50 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.roleMode in ['PARENT', 'CHILD'] &&
+             data.pinHash is string && data.pinHash.size() <= 128 &&
+             data.wallpaperPreset in ['SUNRISE_PEAK', 'STARRY_FOCUS', 'ZEN_GARDEN', 'CUSTOM'] &&
+             (!('customWallpaperUri' in data) || (data.customWallpaperUri is string && data.customWallpaperUri.size() <= 500)) &&
+             data.motivationalQuote is string && data.motivationalQuote.size() <= 200 &&
+             data.scrollLockEnabled is bool &&
+             data.adultFilterEnabled is bool &&
+             data.schoolModeEnabled is bool &&
+             data.schoolStartMinutes is int && data.schoolStartMinutes >= 0 && data.schoolStartMinutes <= 1439 &&
+             data.schoolEndMinutes is int && data.schoolEndMinutes >= 0 && data.schoolEndMinutes <= 1439 &&
+             data.remoteLockActive is bool &&
+             data.mirroringActive is bool &&
+             data.autoMirrorOnSensitive is bool &&
+             data.autoRemoteLockOnSensitive is bool &&
+             data.discreetModeEnabled is bool &&
+             data.backgroundGuardEnabled is bool &&
+             data.uninstallGuardEnabled is bool;
+    }
+
+    function isValidAppRule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 160 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80 &&
+             data.ruleType in ['ALWAYS', 'DAILY_LIMIT', 'TIMETABLE', 'CUSTOM'] &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 1440 &&
+             data.usedMinutesToday is int && data.usedMinutesToday >= 0 && data.usedMinutesToday <= 1440 &&
+             data.scheduleStartMinutes is int && data.scheduleStartMinutes >= 0 && data.scheduleStartMinutes <= 1439 &&
+             data.scheduleEndMinutes is int && data.scheduleEndMinutes >= 0 && data.scheduleEndMinutes <= 1439 &&
+             data.daysMask is int && data.daysMask >= 1 && data.daysMask <= 127 &&
+             data.enabled is bool &&
+             data.schoolBlocked is bool;
+    }
+
+    function isValidBlockedSite(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 200 &&
+             data.category in ['CUSTOM', 'ADULT', 'SOCIAL', 'GAMING', 'SHORTS'] &&
+             data.enabled is bool;
+    }
+
+    function isValidBlockedKeyword(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.keyword is string && data.keyword.size() >= 1 && data.keyword.size() <= 80 &&
+             data.severity in ['WARN', 'BLOCK_AND_LOCK', 'MIRROR_AND_LOCK'] &&
+             data.enabled is bool;
+    }
+
+    function isValidTimetable(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.modeTag in ['SCHOOL', 'STUDY', 'SLEEP', 'CUSTOM'] &&
+             data.startMinutes is int && data.startMinutes >= 0 && data.startMinutes <= 1439 &&
+             data.endMinutes is int && data.endMinutes >= 0 && data.endMinutes <= 1439 &&
+             data.daysMask is int && data.daysMask >= 1 && data.daysMask <= 127 &&
+             data.blockAllSocial is bool &&
+             data.blockBrowsers is bool &&
+             data.enabled is bool;
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 12 &&
+             data.entryType in ['APP_USAGE', 'CALL_SUMMARY', 'MESSAGE_SUMMARY', 'SENSITIVE_ALERT', 'BLOCK_EVENT'] &&
+             data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 120 &&
+             data.packageName is string && data.packageName.size() <= 160 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 1440 &&
+             data.countValue is int && data.countValue >= 0 && data.countValue <= 10000 &&
+             data.detailNote is string && data.detailNote.size() <= 240 &&
+             data.triggeredMirroring is bool &&
+             data.triggeredRemoteLock is bool;
+    }
+
+    function isValidBackup(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 500000 &&
+             data.ruleCount is int && data.ruleCount >= 0 && data.ruleCount <= 1000;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'childName', 'parentName', 'email', 'roleMode', 'pinHash',
+                         'wallpaperPreset', 'motivationalQuote', 'scrollLockEnabled', 'adultFilterEnabled',
+                         'schoolModeEnabled', 'schoolStartMinutes', 'schoolEndMinutes',
+                         'remoteLockActive', 'mirroringActive', 'autoMirrorOnSensitive',
+                         'autoRemoteLockOnSensitive', 'discreetModeEnabled', 'backgroundGuardEnabled',
+                         'uninstallGuardEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'childName', 'parentName', 'email', 'roleMode', 'pinHash',
+                         'wallpaperPreset', 'customWallpaperUri', 'motivationalQuote', 'scrollLockEnabled',
+                         'adultFilterEnabled', 'schoolModeEnabled', 'schoolStartMinutes', 'schoolEndMinutes',
+                         'remoteLockActive', 'mirroringActive', 'autoMirrorOnSensitive',
+                         'autoRemoteLockOnSensitive', 'discreetModeEnabled', 'backgroundGuardEnabled',
+                         'uninstallGuardEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestampsCreate(incoming()) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       isValidTimestampsUpdate(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'childName', 'parentName', 'email', 'roleMode', 'pinHash',
+                         'wallpaperPreset', 'customWallpaperUri', 'motivationalQuote', 'scrollLockEnabled',
+                         'adultFilterEnabled', 'schoolModeEnabled', 'schoolStartMinutes', 'schoolEndMinutes',
+                         'remoteLockActive', 'mirroringActive', 'autoMirrorOnSensitive',
+                         'autoRemoteLockOnSensitive', 'discreetModeEnabled', 'backgroundGuardEnabled',
+                         'uninstallGuardEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId);
+
+      match /app_rules/{ruleId} {
+        allow get: if isOwner(userId) && isValidId(ruleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(ruleId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'packageName', 'appName', 'ruleType', 'dailyLimitMinutes',
+                           'usedMinutesToday', 'scheduleStartMinutes', 'scheduleEndMinutes',
+                           'daysMask', 'enabled', 'schoolBlocked', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'packageName', 'appName', 'ruleType', 'dailyLimitMinutes',
+                           'usedMinutesToday', 'scheduleStartMinutes', 'scheduleEndMinutes',
+                           'daysMask', 'enabled', 'schoolBlocked', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         isValidAppRule(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(ruleId) &&
+                         isValidAppRule(incoming(), userId) &&
+                         isValidTimestampsUpdate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'packageName', 'appName', 'ruleType', 'dailyLimitMinutes',
+                           'usedMinutesToday', 'scheduleStartMinutes', 'scheduleEndMinutes',
+                           'daysMask', 'enabled', 'schoolBlocked', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(ruleId);
+      }
+
+      match /blocked_sites/{siteId} {
+        allow get: if isOwner(userId) && isValidId(siteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(siteId) &&
+                         incoming().keys().hasAll(['userId', 'domain', 'category', 'enabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'domain', 'category', 'enabled', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         isValidBlockedSite(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(siteId) &&
+                         isValidBlockedSite(incoming(), userId) &&
+                         isValidTimestampsUpdate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['domain', 'category', 'enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(siteId);
+      }
+
+      match /blocked_keywords/{keywordId} {
+        allow get: if isOwner(userId) && isValidId(keywordId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(keywordId) &&
+                         incoming().keys().hasAll(['userId', 'keyword', 'severity', 'enabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'keyword', 'severity', 'enabled', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         isValidBlockedKeyword(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(keywordId) &&
+                         isValidBlockedKeyword(incoming(), userId) &&
+                         isValidTimestampsUpdate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['keyword', 'severity', 'enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(keywordId);
+      }
+
+      match /timetables/{slotId} {
+        allow get: if isOwner(userId) && isValidId(slotId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'modeTag', 'startMinutes', 'endMinutes',
+                           'daysMask', 'blockAllSocial', 'blockBrowsers', 'enabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'modeTag', 'startMinutes', 'endMinutes',
+                           'daysMask', 'blockAllSocial', 'blockBrowsers', 'enabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         isValidTimetable(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         isValidTimetable(incoming(), userId) &&
+                         isValidTimestampsUpdate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'modeTag', 'startMinutes', 'endMinutes',
+                           'daysMask', 'blockAllSocial', 'blockBrowsers', 'enabled', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(slotId);
+      }
+
+      match /activity_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'entryType', 'targetName', 'packageName',
+                           'durationMinutes', 'countValue', 'detailNote',
+                           'triggeredMirroring', 'triggeredRemoteLock', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'entryType', 'targetName', 'packageName',
+                           'durationMinutes', 'countValue', 'detailNote',
+                           'triggeredMirroring', 'triggeredRemoteLock', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         isValidActivityLog(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidActivityLog(incoming(), userId) &&
+                         isValidTimestampsUpdate(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'durationMinutes', 'countValue', 'detailNote',
+                           'triggeredMirroring', 'triggeredRemoteLock', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /backups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(backupId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(backupId) &&
+                         incoming().keys().hasAll(['userId', 'label', 'payloadJson', 'ruleCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'payloadJson', 'ruleCount', 'createdAt', 'updatedAt']) &&
+                         isValidTimestampsCreate(incoming()) &&
+                         isValidBackup(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(backupId);
+      }
+    }
+  }
+}

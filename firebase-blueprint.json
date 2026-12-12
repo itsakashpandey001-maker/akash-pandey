@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "FocusWall parent/child configuration, PIN hash, motivational wallpaper, and protection flags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "childName": { "type": "string", "description": "Child or device profile name." },
+        "parentName": { "type": "string", "description": "Parent/admin display name." },
+        "email": { "type": "string", "description": "Account email from Google Sign-In." },
+        "roleMode": { "type": "string", "enum": ["PARENT", "CHILD"], "description": "Active dashboard view mode." },
+        "pinHash": { "type": "string", "description": "SHA-256 hash of parental PIN." },
+        "wallpaperPreset": { "type": "string", "enum": ["SUNRISE_PEAK", "STARRY_FOCUS", "ZEN_GARDEN", "CUSTOM"] },
+        "customWallpaperUri": { "type": "string", "description": "Optional custom wallpaper URI." },
+        "motivationalQuote": { "type": "string", "description": "Motivational quote shown when an app is locked." },
+        "scrollLockEnabled": { "type": "boolean" },
+        "adultFilterEnabled": { "type": "boolean" },
+        "schoolModeEnabled": { "type": "boolean" },
+        "schoolStartMinutes": { "type": "integer" },
+        "schoolEndMinutes": { "type": "integer" },
+        "remoteLockActive": { "type": "boolean" },
+        "mirroringActive": { "type": "boolean" },
+        "autoMirrorOnSensitive": { "type": "boolean" },
+        "autoRemoteLockOnSensitive": { "type": "boolean" },
+        "discreetModeEnabled": { "type": "boolean" },
+        "backgroundGuardEnabled": { "type": "boolean" },
+        "uninstallGuardEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "childName", "parentName", "email", "roleMode", "pinHash",
+        "wallpaperPreset", "motivationalQuote", "scrollLockEnabled", "adultFilterEnabled",
+        "schoolModeEnabled", "schoolStartMinutes", "schoolEndMinutes",
+        "remoteLockActive", "mirroringActive", "autoMirrorOnSensitive",
+        "autoRemoteLockOnSensitive", "discreetModeEnabled", "backgroundGuardEnabled",
+        "uninstallGuardEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "AppBlockRule": {
+      "title": "AppBlockRule",
+      "description": "Per-app blocking rule supporting always, daily limit, timetable, or custom modes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "ruleType": { "type": "string", "enum": ["ALWAYS", "DAILY_LIMIT", "TIMETABLE", "CUSTOM"] },
+        "dailyLimitMinutes": { "type": "integer" },
+        "usedMinutesToday": { "type": "integer" },
+        "scheduleStartMinutes": { "type": "integer" },
+        "scheduleEndMinutes": { "type": "integer" },
+        "daysMask": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "schoolBlocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "packageName", "appName", "ruleType", "dailyLimitMinutes",
+        "usedMinutesToday", "scheduleStartMinutes", "scheduleEndMinutes",
+        "daysMask", "enabled", "schoolBlocked", "createdAt", "updatedAt"
+      ]
+    },
+    "BlockedSiteRule": {
+      "title": "BlockedSiteRule",
+      "description": "Website or category rule blocked by FocusWall.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "domain": { "type": "string" },
+        "category": { "type": "string", "enum": ["CUSTOM", "ADULT", "SOCIAL", "GAMING", "SHORTS"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "domain", "category", "enabled", "createdAt", "updatedAt"]
+    },
+    "BlockedKeywordRule": {
+      "title": "BlockedKeywordRule",
+      "description": "User-defined sensitive keyword filter rule.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "keyword": { "type": "string" },
+        "severity": { "type": "string", "enum": ["WARN", "BLOCK_AND_LOCK", "MIRROR_AND_LOCK"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "keyword", "severity", "enabled", "createdAt", "updatedAt"]
+    },
+    "TimetableBlock": {
+      "title": "TimetableBlock",
+      "description": "Scheduled timetable blocking window such as School or Study.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "modeTag": { "type": "string", "enum": ["SCHOOL", "STUDY", "SLEEP", "CUSTOM"] },
+        "startMinutes": { "type": "integer" },
+        "endMinutes": { "type": "integer" },
+        "daysMask": { "type": "integer" },
+        "blockAllSocial": { "type": "boolean" },
+        "blockBrowsers": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "title", "modeTag", "startMinutes", "endMinutes",
+        "daysMask", "blockAllSocial", "blockBrowsers", "enabled",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ActivityLogEntry": {
+      "title": "ActivityLogEntry",
+      "description": "Daily activity monitor entry for app usage, call/message summaries, and sensitive alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["APP_USAGE", "CALL_SUMMARY", "MESSAGE_SUMMARY", "SENSITIVE_ALERT", "BLOCK_EVENT"] },
+        "targetName": { "type": "string" },
+        "packageName": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "countValue": { "type": "integer" },
+        "detailNote": { "type": "string" },
+        "triggeredMirroring": { "type": "boolean" },
+        "triggeredRemoteLock": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateKey", "entryType", "targetName", "packageName",
+        "durationMinutes", "countValue", "detailNote",
+        "triggeredMirroring", "triggeredRemoteLock", "createdAt", "updatedAt"
+      ]
+    },
+    "BackupSnapshot": {
+      "title": "BackupSnapshot",
+      "description": "Cloud backup snapshot of FocusWall rules and settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "payloadJson": { "type": "string" },
+        "ruleCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "payloadJson", "ruleCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner profile and parental control configuration."
+    },
+    "/users/{userId}/app_rules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AppBlockRule" },
+      "description": "Per-app time, limit, and timetable blocking rules."
+    },
+    "/users/{userId}/blocked_sites/{siteId}": {
+      "schema": { "$ref": "#/entities/BlockedSiteRule" },
+      "description": "Blocked domains and adult/category site filters."
+    },
+    "/users/{userId}/blocked_keywords/{keywordId}": {
+      "schema": { "$ref": "#/entities/BlockedKeywordRule" },
+      "description": "User-defined sensitive keyword blocking rules."
+    },
+    "/users/{userId}/timetables/{slotId}": {
+      "schema": { "$ref": "#/entities/TimetableBlock" },
+      "description": "Scheduled school, study, and bedtime blocking timetables."
+    },
+    "/users/{userId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "Daily app, call, message, and sensitive alert activity monitor logs."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupSnapshot" },
+      "description": "Cloud backup and restore snapshots."
+    }
+  }
+}
